@@ -1,0 +1,873 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SafaSthal Nepal - Public Washroom Finder</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css" />
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary: #DC143C;
+            --secondary: #003893;
+            --accent: #FFD700;
+            --bg-light: #ffffff;
+            --bg-secondary: #f8f9fa;
+            --text-dark: #1a1a1a;
+            --text-light: #6c757d;
+            --success: #28a745;
+            --warning: #ffc107;
+            --danger: #dc3545;
+            --shadow: 0 2px 20px rgba(0,0,0,0.1);
+            --shadow-lg: 0 10px 40px rgba(0,0,0,0.15);
+        }
+
+        [data-theme="dark"] {
+            --bg-light: #1a1a1a;
+            --bg-secondary: #2d2d2d;
+            --text-dark: #ffffff;
+            --text-light: #b0b0b0;
+            --shadow: 0 2px 20px rgba(0,0,0,0.5);
+            --shadow-lg: 0 10px 40px rgba(0,0,0,0.6);
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: var(--bg-light);
+            color: var(--text-dark);
+            transition: all 0.3s ease;
+            overflow-x: hidden;
+        }
+
+        /* Header */
+        header {
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            color: white;
+            padding: 1rem 0;
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+            box-shadow: var(--shadow);
+        }
+
+        .header-content {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 0 1.5rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            font-size: 1.5rem;
+            font-weight: bold;
+        }
+
+        .logo-icon {
+            width: 40px;
+            height: 40px;
+            background: white;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--primary);
+        }
+
+        .nav-actions {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .icon-btn {
+            background: rgba(255,255,255,0.2);
+            border: none;
+            color: white;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s ease;
+        }
+
+        .icon-btn:hover {
+            background: rgba(255,255,255,0.3);
+            transform: scale(1.1);
+        }
+
+        .lang-selector {
+            background: rgba(255,255,255,0.2);
+            border: 1px solid rgba(255,255,255,0.3);
+            color: white;
+            padding: 0.5rem 1rem;
+            border-radius: 20px;
+            cursor: pointer;
+            font-size: 0.9rem;
+            transition: all 0.3s ease;
+        }
+
+        .lang-selector:hover {
+            background: rgba(255,255,255,0.3);
+        }
+
+        .menu-btn {
+            display: none;
+        }
+
+        /* Main Container */
+        .container {
+            max-width: 1400px;
+            margin: 2rem auto;
+            padding: 0 1.5rem;
+            display: grid;
+            grid-template-columns: 350px 1fr;
+            gap: 2rem;
+            min-height: calc(100vh - 200px);
+        }
+
+        /* Sidebar */
+        .sidebar {
+            background: var(--bg-light);
+            border-radius: 16px;
+            padding: 1.5rem;
+            box-shadow: var(--shadow);
+            height: fit-content;
+            position: sticky;
+            top: 100px;
+        }
+
+        .search-box {
+            position: relative;
+            margin-bottom: 1.5rem;
+        }
+
+        .search-input {
+            width: 100%;
+            padding: 0.875rem 3rem 0.875rem 1rem;
+            border: 2px solid #e0e0e0;
+            border-radius: 12px;
+            font-size: 0.95rem;
+            background: var(--bg-secondary);
+            color: var(--text-dark);
+            transition: all 0.3s ease;
+        }
+
+        .search-input:focus {
+            outline: none;
+            border-color: var(--primary);
+        }
+
+        .search-icon {
+            position: absolute;
+            right: 1rem;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--text-light);
+            pointer-events: none;
+        }
+
+        .gps-btn {
+            width: 100%;
+            padding: 0.875rem;
+            background: linear-gradient(135deg, var(--primary), #ff1744);
+            color: white;
+            border: none;
+            border-radius: 12px;
+            cursor: pointer;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+            margin-bottom: 1.5rem;
+            transition: all 0.3s ease;
+        }
+
+        .gps-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(220, 20, 60, 0.3);
+        }
+
+        .filter-section {
+            margin-bottom: 1.5rem;
+        }
+
+        .filter-title {
+            font-weight: 600;
+            margin-bottom: 0.75rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            color: var(--text-dark);
+        }
+
+        .filter-group {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        .checkbox-label {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            cursor: pointer;
+            padding: 0.5rem;
+            border-radius: 8px;
+            transition: all 0.3s ease;
+        }
+
+        .checkbox-label:hover {
+            background: var(--bg-secondary);
+        }
+
+        .checkbox-label input[type="checkbox"] {
+            width: 18px;
+            height: 18px;
+            cursor: pointer;
+            accent-color: var(--primary);
+        }
+
+        .add-washroom-btn {
+            width: 100%;
+            padding: 1rem;
+            background: var(--success);
+            color: white;
+            border: none;
+            border-radius: 12px;
+            cursor: pointer;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+            margin-top: 1rem;
+            transition: all 0.3s ease;
+        }
+
+        .add-washroom-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(40, 167, 69, 0.3);
+        }
+
+        /* Map and Listings */
+        .main-content {
+            display: flex;
+            flex-direction: column;
+            gap: 2rem;
+        }
+
+        .map-container {
+            background: var(--bg-light);
+            border-radius: 16px;
+            overflow: hidden;
+            box-shadow: var(--shadow);
+            height: 500px;
+            position: relative;
+        }
+
+        #map {
+            width: 100%;
+            height: 100%;
+        }
+
+        .map-controls {
+            position: absolute;
+            top: 1rem;
+            right: 1rem;
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+            z-index: 500;
+        }
+
+        .map-control-btn {
+            background: white;
+            border: none;
+            width: 40px;
+            height: 40px;
+            border-radius: 8px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: var(--shadow);
+            transition: all 0.3s ease;
+        }
+
+        .map-control-btn:hover {
+            background: var(--bg-secondary);
+            transform: scale(1.1);
+        }
+
+        .listings-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1rem;
+        }
+
+        .listings-title {
+            font-size: 1.5rem;
+            font-weight: 600;
+        }
+
+        .sort-select {
+            padding: 0.5rem 1rem;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            background: var(--bg-light);
+            color: var(--text-dark);
+            cursor: pointer;
+        }
+
+        .listings-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 1.5rem;
+        }
+
+        .washroom-card {
+            background: var(--bg-light);
+            border-radius: 16px;
+            padding: 1.5rem;
+            box-shadow: var(--shadow);
+            transition: all 0.3s ease;
+            cursor: pointer;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .washroom-card:hover {
+            transform: translateY(-5px);
+            box-shadow: var(--shadow-lg);
+        }
+
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: start;
+            margin-bottom: 1rem;
+        }
+
+        .card-title {
+            font-weight: 600;
+            font-size: 1.1rem;
+            margin-bottom: 0.25rem;
+        }
+
+        .card-subtitle {
+            font-size: 0.85rem;
+            color: var(--text-light);
+        }
+
+        .card-actions {
+            display: flex;
+            gap: 0.5rem;
+        }
+
+        .card-icon-btn {
+            background: var(--bg-secondary);
+            border: none;
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s ease;
+        }
+
+        .card-icon-btn:hover {
+            background: var(--primary);
+            color: white;
+        }
+
+        .rating-container {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            margin-bottom: 1rem;
+        }
+
+        .stars {
+            display: flex;
+            color: var(--accent);
+        }
+
+        .review-count {
+            color: var(--text-light);
+            font-size: 0.9rem;
+        }
+
+        .card-info {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+            margin-bottom: 1rem;
+        }
+
+        .info-item {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-size: 0.9rem;
+            color: var(--text-light);
+        }
+
+        .features {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+        }
+
+        .feature-tag {
+            padding: 0.25rem 0.75rem;
+            background: var(--bg-secondary);
+            border-radius: 20px;
+            font-size: 0.8rem;
+            display: flex;
+            align-items: center;
+            gap: 0.25rem;
+        }
+
+        .verified-badge {
+            position: absolute;
+            top: 1rem;
+            right: 1rem;
+            background: var(--success);
+            color: white;
+            padding: 0.25rem 0.75rem;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            font-weight: 600;
+        }
+
+        /* Modal */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.6);
+            z-index: 2000;
+            align-items: center;
+            justify-content: center;
+            animation: fadeIn 0.3s ease;
+        }
+
+        .modal.active {
+            display: flex;
+        }
+
+        .modal-content {
+            background: var(--bg-light);
+            border-radius: 16px;
+            padding: 2rem;
+            max-width: 600px;
+            width: 90%;
+            max-height: 90vh;
+            overflow-y: auto;
+            position: relative;
+            animation: slideUp 0.3s ease;
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1.5rem;
+        }
+
+        .modal-title {
+            font-size: 1.5rem;
+            font-weight: 600;
+        }
+
+        .close-btn {
+            background: none;
+            border: none;
+            cursor: pointer;
+            font-size: 1.5rem;
+            color: var(--text-light);
+        }
+
+        .form-group {
+            margin-bottom: 1.5rem;
+        }
+
+        .form-label {
+            display: block;
+            margin-bottom: 0.5rem;
+            font-weight: 500;
+        }
+
+        .form-input, .form-textarea {
+            width: 100%;
+            padding: 0.75rem;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            background: var(--bg-secondary);
+            color: var(--text-dark);
+            font-size: 0.95rem;
+            transition: all 0.3s ease;
+        }
+
+        .form-input:focus, .form-textarea:focus {
+            outline: none;
+            border-color: var(--primary);
+        }
+
+        .form-textarea {
+            min-height: 100px;
+            resize: vertical;
+        }
+
+        .submit-btn {
+            width: 100%;
+            padding: 1rem;
+            background: var(--primary);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 1rem;
+            transition: all 0.3s ease;
+        }
+
+        .submit-btn:hover {
+            background: #c41239;
+            transform: translateY(-2px);
+        }
+
+        /* Animations */
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        @keyframes slideUp {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /* Responsive */
+        @media (max-width: 1024px) {
+            .container {
+                grid-template-columns: 1fr;
+            }
+
+            .sidebar {
+                position: static;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .header-content {
+                padding: 0 1rem;
+            }
+
+            .logo {
+                font-size: 1.2rem;
+            }
+
+            .menu-btn {
+                display: block;
+            }
+
+            .nav-actions {
+                gap: 0.5rem;
+            }
+
+            .lang-selector {
+                display: none;
+            }
+
+            .container {
+                margin: 1rem auto;
+                padding: 0 1rem;
+                gap: 1rem;
+            }
+
+            .sidebar {
+                padding: 1rem;
+            }
+
+            .map-container {
+                height: 400px;
+            }
+
+            .listings-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .modal-content {
+                padding: 1.5rem;
+            }
+        }
+
+        /* Loading Spinner */
+        .loading {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid rgba(255,255,255,0.3);
+            border-radius: 50%;
+            border-top-color: white;
+            animation: spin 1s ease-in-out infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        /* Toast Notification */
+        .toast {
+            position: fixed;
+            bottom: 2rem;
+            right: 2rem;
+            background: var(--success);
+            color: white;
+            padding: 1rem 1.5rem;
+            border-radius: 8px;
+            box-shadow: var(--shadow-lg);
+            z-index: 3000;
+            animation: slideIn 0.3s ease;
+            display: none;
+        }
+
+        .toast.active {
+            display: block;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateX(100%);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <div class="header-content">
+            <div class="logo">
+                <div class="logo-icon">🚽</div>
+                <span data-en="SafaSthal Nepal" data-np="सफास्थल नेपाल">SafaSthal Nepal</span>
+            </div>
+            <div class="nav-actions">
+                <select class="lang-selector" id="langSelector">
+                    <option value="en">English</option>
+                    <option value="np">नेपाली</option>
+                </select>
+                <button class="icon-btn" id="themeToggle" title="Toggle Dark Mode">
+                    <svg width="20" height="20" fill="currentColor"><use href="#sun-icon"></use></svg>
+                </button>
+                <button class="icon-btn" id="loginBtn" title="Login">
+                    <svg width="20" height="20" fill="currentColor"><use href="#user-icon"></use></svg>
+                </button>
+                <button class="icon-btn menu-btn" id="menuBtn">
+                    <svg width="20" height="20" fill="currentColor"><use href="#menu-icon"></use></svg>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <div class="container">
+        <aside class="sidebar" id="sidebar">
+            <div class="search-box">
+                <input type="text" class="search-input" id="searchInput" 
+                       placeholder="Search washrooms..." 
+                       data-en="Search washrooms..." 
+                       data-np="शौचालय खोज्नुहोस्...">
+                <svg class="search-icon" width="20" height="20" fill="currentColor"><use href="#search-icon"></use></svg>
+            </div>
+
+            <button class="gps-btn" id="gpsBtn">
+                <svg width="20" height="20" fill="currentColor"><use href="#navigation-icon"></use></svg>
+                <span data-en="Use My Location" data-np="मेरो स्थान प्रयोग गर्नुहोस्">Use My Location</span>
+            </button>
+
+            <div class="filter-section">
+                <div class="filter-title">
+                    <svg width="18" height="18" fill="currentColor"><use href="#filter-icon"></use></svg>
+                    <span data-en="Filters" data-np="फिल्टर">Filters</span>
+                </div>
+                <div class="filter-group">
+                    <label class="checkbox-label">
+                        <input type="checkbox" value="wheelchair">
+                        <span data-en="Wheelchair Accessible" data-np="व्हीलचेयर पहुँचयोग्य">Wheelchair Accessible</span>
+                    </label>
+                    <label class="checkbox-label">
+                        <input type="checkbox" value="baby">
+                        <span data-en="Baby Changing" data-np="बच्चा परिवर्तन">Baby Changing</span>
+                    </label>
+                    <label class="checkbox-label">
+                        <input type="checkbox" value="water">
+                        <span data-en="Running Water" data-np="पानी उपलब्ध">Running Water</span>
+                    </label>
+                    <label class="checkbox-label">
+                        <input type="checkbox" value="clean">
+                        <span data-en="Clean & Maintained" data-np="सफा र राम्रो">Clean & Maintained</span>
+                    </label>
+                    <label class="checkbox-label">
+                        <input type="checkbox" value="free">
+                        <span data-en="Free" data-np="नि:शुल्क">Free</span>
+                    </label>
+                </div>
+            </div>
+
+            <button class="add-washroom-btn" id="addWashroomBtn">
+                <svg width="20" height="20" fill="currentColor"><use href="#plus-icon"></use></svg>
+                <span data-en="Add New Washroom" data-np="नयाँ शौचालय थप्नुहोस्">Add New Washroom</span>
+            </button>
+        </aside>
+
+        <main class="main-content">
+            <div class="map-container">
+                <div id="map"></div>
+                <div class="map-controls">
+                    <button class="map-control-btn" id="zoomIn" title="Zoom In">+</button>
+                    <button class="map-control-btn" id="zoomOut" title="Zoom Out">−</button>
+                    <button class="map-control-btn" id="centerMap" title="Center Map">
+                        <svg width="20" height="20" fill="currentColor"><use href="#navigation-icon"></use></svg>
+                    </button>
+                </div>
+            </div>
+
+            <div class="listings-header">
+                <h2 class="listings-title" data-en="Nearby Washrooms" data-np="नजिकका शौचालयहरू">Nearby Washrooms</h2>
+                <select class="sort-select" id="sortSelect">
+                    <option value="distance" data-en="Sort by Distance" data-np="दूरी अनुसार क्रमबद्ध">Sort by Distance</option>
+                    <option value="rating" data-en="Sort by Rating" data-np="मूल्याङ्कन अनुसार">Sort by Rating</option>
+                    <option value="reviews" data-en="Sort by Reviews" data-np="समीक्षा अनुसार">Sort by Reviews</option>
+                </select>
+            </div>
+
+            <div class="listings-grid" id="listingsGrid">
+                <!-- Washroom cards will be inserted here -->
+            </div>
+        </main>
+    </div>
+
+    <!-- Add Washroom Modal -->
+    <div class="modal" id="addWashroomModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 class="modal-title" data-en="Add New Washroom" data-np="नयाँ शौचालय थप्नुहोस्">Add New Washroom</h2>
+                <button class="close-btn" id="closeModal">&times;</button>
+            </div>
+            <form id="addWashroomForm">
+                <div class="form-group">
+                    <label class="form-label" data-en="Washroom Name" data-np="शौचालयको नाम">Washroom Name</label>
+                    <input type="text" class="form-input" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label" data-en="Address" data-np="ठेगाना">Address</label>
+                    <input type="text" class="form-input" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label" data-en="Type" data-np="प्रकार">Type</label>
+                    <select class="form-input" required>
+                        <option value="public">Public</option>
+                        <option value="restaurant">Restaurant</option>
+                        <option value="hotel">Hotel</option>
+                        <option value="mall">Shopping Mall</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label class="form-label" data-en="Fee (NPR)" data-np="शुल्क (रु)">Fee (NPR)</label>
+                    <input type="number" class="form-input" min="0" value="0">
+                </div>
+                <div class="form-group">
+                    <label class="form-label" data-en="Hours" data-np="समय">Hours</label>
+                    <input type="text" class="form-input" placeholder="e.g., 6:00 AM - 10:00 PM">
+                </div>
+                <div class="form-group">
+                    <label class="form-label" data-en="Features" data-np="सुविधाहरू">Features</label>
+                    <div class="filter-group">
+                        <label class="checkbox-label">
+                            <input type="checkbox" value="wheelchair">
+                            <span>Wheelchair Accessible</span>
+                        </label>
+                        <label class="checkbox-label">
+                            <input type="checkbox" value="baby">
+                            <span>Baby Changing</span>
+                        </label>
+                        <label class="checkbox-label">
+                            <input type="checkbox" value="water">
+                            <span>Running Water</span>
+                        </label>
+                        <label class="checkbox-label">
+                            <input type="checkbox" value="clean">
+                            <span>Clean & Maintained</span>
+                        </label>
+                    </div>
+                </div>
+                <button type="submit" class="submit-btn" data-en="Submit Washroom" data-np="पेश गर्नुहोस्">Submit Washroom</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div class="toast" id="toast"></div>
+
+    <!-- SVG Icons -->
+    <svg style="display: none;">
+        <symbol id="search-icon" viewBox="0 0 24 24">
+            <circle cx="11" cy="11" r="8" stroke="currentColor" stroke-width="2" fill="none"/>
+            <path d="M21 21l-4.35-4.35" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+        </symbol>
+        <symbol id="navigation-icon" viewBox="0 0 24 24">
+            <polygon points="3 11 22 2 13 21 11 13 3 11" fill="currentColor"/>
+        </symbol>
+        <symbol id="filter-icon" viewBox="0 0 24 24">
+            <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3" fill="currentColor"/>
+        </symbol>
+        <symbol id="plus-icon" viewBox="0 0 24 24">
+            <line x1="12" y1="5" x2="12" y2="19" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+            <line x1="5" y1="12" x2="19" y2="12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+        </symbol>
+        <symbol id="star-icon" viewBox="0 0 24 24">
+            <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" fill="currentColor"/>
+        </symbol>
+        <symbol id="bookmark-icon" viewBox="0 0 24 24">
+            <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z" fill="none" stroke="currentColor" stroke-width="2"/>
+        </symbol>
+        <symbol id="alert-icon" viewBox="0 0 24 24">
+            <circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="2"/>
+            <line x1="12" y1="8" x2="12" y2="12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+            <circle cx="12" cy="16" r="1" fill="currentColor"/>
+        </symbol>
+        <symbol id="sun-icon" viewBox="0 0 24 24">
+            <circle cx="12" cy="12" r="5" fill="currentColor"/>
+            <line x1="12" y1="1" x2="12" y2="3" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+            <line x1="12" y1="21" x2="12" y2="23" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+            <line x1="4.22" y1="4.
